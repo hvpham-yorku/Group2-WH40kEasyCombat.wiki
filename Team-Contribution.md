@@ -1,9 +1,9 @@
-**Bin Xu**: Database creation and related service creation
+**Bin Xu**
 
-**Kishan Kumarasamy**: 
+**Kishan Kumarasamy** 
 
-**Mark Susanto**: 
+**Mark Susanto**
 
-**Ruien Huang**: 
+**Ruien Huang**
 
-**San Khoshaba**: 
+**San Khoshaba**
