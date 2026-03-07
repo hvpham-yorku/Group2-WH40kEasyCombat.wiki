@@ -2,37 +2,43 @@
 
 ## annotation
 
-Custom ORM-style annotations used for automatic SQL generation.
+Custom ORM-style annotations used for automatic SQL generation and database mapping.
 
 ### Key Files
 
-- `@Table` → maps class to DB table  
-- `@PK` → primary key  
-- `@FK` → foreign key  
+- `@Table` → maps a class to a database table  
+- `@PK` → primary key definition  
+- `@FK` → foreign key definition  
 - `@Column` → column mapping  
-- `@NotNull`, `@Unique`, `@Default`  
+- `@NotNull`, `@Unique`, `@Default` → column constraints  
+- `@CompositePK` → composite primary keys  
 
 Used by:
 
-- `SqlGenerator`  
-- `JavaGenerator`  
+- `SqlGenerator`
+- `JavaGenerator`
+
+These utilities automatically generate SQL schema and reduce boilerplate database code.
 
 ---
 
 ## controller
 
 Handles UI interaction logic.  
-Each controller is mapped to an FXML file.
+Each controller corresponds to an FXML view.
 
 | Controller | Responsibility |
 |------------|---------------|
 MainUIController | application entry UI
 GameUIController | combat screen logic
-ArmyController | army configuration
-RulesUIController | display rules
+ArmyController | army editor and management
+ArmyImportController | import army data
+DatasheetsController | display datasheets and unit data
 RuleEditorController | edit rules
 WeaponEditorController | weapon editing
 UnitAbilityController | ability management
+
+Controllers communicate with the **service and manager layers**, not the database directly.
 
 ---
 
@@ -42,9 +48,26 @@ Low-level database infrastructure.
 
 | File | Responsibility |
 |------|---------------|
-Database | DB connection management
+Database | database connection management
 Dao | generic CRUD operations
 Tx | transaction management
+
+This layer isolates SQL execution from the rest of the application.
+
+---
+
+## manager
+
+Handles runtime game state management.
+
+| Manager | Responsibility |
+|--------|---------------|
+CommandPointManager | command point tracking
+GameStateManager | global battle state management
+RoundManager | round progression
+StratagemUseManager | stratagem usage tracking
+
+Managers coordinate gameplay state during a combat session.
 
 ---
 
@@ -52,19 +75,20 @@ Tx | transaction management
 
 ### Static Data (Database entities)
 
-Represents persistent game data:
+Represents persistent game data stored in the database:
 
-- Units  
-- Weapons  
-- Abilities  
-- Factions  
-- Detachments  
-- Keywords  
+- Datasheets
+- Weapons
+- Abilities
+- Factions
+- Stratagems
+- Detachments
+- Enhancements
 
 These classes are:
 
-- DB mapped  
-- Annotation driven  
+- mapped to database tables
+- annotation-driven
 
 ---
 
@@ -72,47 +96,95 @@ These classes are:
 
 Located in: **model.instance**
 
-Used for the actual combat session.
+Used during a running combat session.
 
 | Class | Responsibility |
-|-------|---------------|
+|------|---------------|
 BattleState | current game state
 Player | player state
-UnitInstance | unit in battle
+UnitInstance | unit instance in battle
 Phase | turn phase tracking
+WeaponRow | weapon display data for combat
+
+This data exists only during gameplay.
 
 ---
 
 ## repository
 
-Acts as a data access abstraction.
+Acts as a data access abstraction layer.
 
-Each repository:
+Repositories:
 
-- Uses DAO  
-- Converts DB data → Model  
-- Provides domain-specific queries  
+- use DAO for SQL execution
+- convert database records → model objects
+- provide domain-specific queries
 
-Example:
+Examples:
 
-`UnitRepository` → load units by faction
+- `ArmyRepository`
+- `DatasheetsRepository`
+- `AbilitiesRepository`
+- `FactionsRepository`
+- `StratagemsRepository`
+
+Repositories isolate database access from business logic.
 
 ---
 
 ## service
 
-Contains business logic.
+Contains core business logic of the application.
 
-### CombatService
+Examples:
 
-- combat resolution  
-- phase transitions  
-- rule application  
+| Service | Responsibility |
+|-------|---------------|
+CombatService | combat calculations and battle logic
+ArmyCrudService | army creation and persistence
+ArmyPointService | army points calculation
+ArmyValidationService | validate army configurations
+DatasheetsFilterService | filter and search datasheets
+StaticDataService | load static game data
+StaticDataCrudService | manage persistent game data
 
-### StaticDataService
+Services act as the bridge between controllers and repositories.
 
-- loads game data from DB  
-- provides cached access to UI  
+---
+
+## service.ruleservice
+
+Handles parsing and processing of rule files.
+
+Key classes include:
+
+- `RuleMain`
+- `ruleSearcher`
+- `ruleSorter`
+- `WHContent`
+- `WHPage`
+- `WHRoot`
+
+These classes load and organize rules from JSON rule data.
+
+---
+
+## viewmodel
+
+Provides view-specific data models for the UI.
+
+Examples:
+
+| ViewModel | Responsibility |
+|----------|---------------|
+ArmyUnitVM | army unit UI representation
+GameArmyUnitVM | unit display during combat
+GameStrategyVM | stratagem UI data
+GameWeaponVM | weapon UI representation
+DatasheetsRenderer | render datasheet content
+DatasheetsPageLoader | load datasheet pages
+
+ViewModels separate UI representation from database models.
 
 ---
 
@@ -121,27 +193,44 @@ Contains business logic.
 Utility tools used across the system.
 
 | Class | Responsibility |
-|-------|---------------|
-FixedAspectView | responsive scaling for JavaFX
-SqlGenerator | generate SQL from annotations
-JavaGenerator | generate model from schema
-IntListCodec | DB list conversion
-StringListCodec | DB list conversion
-SelectedUnitContext | shared UI state
+|------|---------------|
+FixedAspectView | responsive scaling for JavaFX UI
+CsvToSqliteImporter | import CSV data into SQLite
+GameHtmlTextBuilder | build formatted text for UI
+CostParser | parse unit point costs
+SqlGenerator | generate SQL schema
+JavaGenerator | generate model classes
+IntListCodec | encode/decode integer lists
+StringListCodec | encode/decode string lists
+StatFormatter | format game statistics
+SelectedUnitContext | shared UI selection state
+
+---
+
+## tools
+
+Helper tools used for system setup.
+
+| Tool | Responsibility |
+|----|---------------|
+SetupDatabase | initialize and prepare the SQLite database
 
 ---
 
 # UI Structure
 
-FXML files:
+FXML UI files define the layout of the application interface.
 
-- `MainUI.fxml` → main menu  
-- `GameUI.fxml` → combat screen  
-- `Army.fxml` → army editor  
-- `RulesUI.fxml` → rules viewer  
-- `RuleEditor.fxml` → rule editing  
-- `WeaponEditor.fxml` → weapon editing  
-- `UnitAbility.fxml` → ability editor  
+| FXML File | Responsibility |
+|----------|---------------|
+MainUI.fxml | main menu
+GameUI.fxml | combat interface
+Army.fxml | army editor
+armyImport.fxml | army import screen
+Datasheets.fxml | datasheet viewer
+RuleEditor.fxml | rule editing interface
+WeaponEditor.fxml | weapon editing
+UnitAbility.fxml | ability editor
 
 These files are loaded and controlled by their corresponding controllers.
 
@@ -154,26 +243,26 @@ These files are loaded and controlled by their corresponding controllers.
 SQLite
 
 ## Schema Location
-
-resources/sql/001_schema.sql
+`src/main/resources/sql/001_schema.sq`
 
 
 ## Features
 
-- auto schema generation support  
-- annotation-driven mapping  
-- transaction management  
+- annotation-driven ORM mapping
+- automatic schema generation support
+- transaction management
+- persistent storage for game data
 
 ---
 
 # Build & Dependency Management
 
-Project uses **Maven**
+Project uses **Maven**.
 
 ### Key Dependencies
 
-- JavaFX  
-- SQLite 
+- JavaFX
+- SQLite JDBC
 
 ---
 
@@ -183,8 +272,9 @@ Project uses **Maven**
 
 ### Responsibilities
 
-- launching the JavaFX application  
-- loading `MainUI.fxml`  
+- launching the JavaFX application
+- initializing the database
+- loading `MainUI.fxml`
 
 ---
 
@@ -192,29 +282,28 @@ Project uses **Maven**
 
 ## Layered Architecture
 
-Separates:
+Separates the system into:
 
-- UI  
-- business logic  
-- data access  
+- UI layer
+- business logic layer
+- data access layer
+
+This improves maintainability and modularity.
 
 ---
 
 ## Repository Pattern
 
-Encapsulates database access.
+Encapsulates database access and separates persistence logic from business logic.
 
 ---
 
 ## Service Pattern
 
-Centralizes game logic.
+Centralizes application logic and coordinates system operations.
 
 ---
 
 ## Annotation-driven ORM
 
-Reduces boilerplate SQL.
-
-
-
+Custom annotations automatically map Java classes to database tables and reduce SQL boilerplate.
