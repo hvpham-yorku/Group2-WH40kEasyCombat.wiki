@@ -1,10 +1,10 @@
 ## The software follows a **layered architecture**:
-```
+```text
 UI (FXML + Controllers)
         ↓
-ViewModel
+ViewModel / UI Support
         ↓
-Manager Layer (Game State Management)
+Manager Layer (Runtime State Coordination)
         ↓
 Service Layer (Business Logic)
         ↓
@@ -13,11 +13,10 @@ Repository Layer
 DAO / Database Layer
         ↓
 SQLite Database
-
 ```
 
 ## Internal Components
-```
+```text
 Main
 ├── Main.java
 │
@@ -34,6 +33,11 @@ Main
 │   ├── Table
 │   └── Unique
 │
+├── aggregate
+│   ├── ArmyAggregate
+│   ├── ArmyWriteAggregate
+│   └── DatasheetAggregate
+│
 ├── cell
 │   ├── ArmyUnitCell
 │   ├── GameArmyUnitCell
@@ -49,14 +53,21 @@ Main
 │   ├── UnitAbilityController
 │   └── WeaponEditorController
 │
+├── controller.helper
+│   ├── ArmyControllerDataHelper
+│   ├── ArmyEditorControllerHelper
+│   ├── DatasheetsPageControllerHelper
+│   ├── DatasheetsRenderHelper
+│   └── DialogHelper
+│
 ├── db
 │   ├── Dao
 │   ├── Database
 │   └── Tx
 │
 ├── manager
+│   ├── ArmyBuilderManager
 │   ├── CommandPointManager
-│   ├── GameStateManager
 │   ├── RoundManager
 │   └── StratagemUseManager
 │
@@ -87,18 +98,23 @@ Main
 │   └── Stratagems
 │
 ├── model.instance
+│   ├── ArmyInstance
 │   ├── BattleState
 │   ├── Phase
 │   ├── Player
+│   ├── StratagemInstance
 │   ├── UnitInstance
-│   └── WeaponRow
+│   ├── UnitModelInstance
+│   └── WeaponProfile
 │
 ├── repository
 │   ├── AbilitiesRepository
+│   ├── ArmyBundleRepository
 │   ├── ArmyRepository
 │   ├── Army_detachmentRepository
 │   ├── Army_unitsRepository
 │   ├── Army_wargearRepository
+│   ├── DatasheetBundleRepository
 │   ├── DatasheetsRepository
 │   ├── Datasheets_abilitiesRepository
 │   ├── Datasheets_detachment_abilitiesRepository
@@ -114,23 +130,17 @@ Main
 │   ├── DetachmentsRepository
 │   ├── Detachment_abilitiesRepository
 │   ├── EnhancementsRepository
+│   ├── FactionLookupRepository
 │   ├── FactionsRepository
 │   ├── Last_updateRepository
 │   ├── SourceRepository
 │   └── StratagemsRepository
 │
 ├── service
-│   ├── ArmyBuilderManager
 │   ├── ArmyCrudService
-│   ├── ArmyEditorStateService
-│   ├── ArmyFavoritesService
-│   ├── ArmyPointService
-│   ├── ArmyValidationService
+│   ├── ArmyEditorService
 │   ├── CombatService
-│   ├── DatasheetsFilterService
 │   ├── GameArmyImportService
-│   ├── GameStrategyImportService
-│   ├── StaticDataCrudService
 │   └── StaticDataService
 │
 ├── service.ruleservice
@@ -154,26 +164,21 @@ Main
 │   ├── GameHtmlTextBuilder
 │   ├── IntListCodec
 │   ├── JavaGenerator
-│   ├── SelectedUnitContext
 │   ├── SqlGenerator
 │   ├── StatFormatter
 │   └── StringListCodec
 │
 └── viewmodel
-    ├── ArmyControllerDataLoader
-    ├── ArmyControllerPersistence
+    ├── ArmyEditorLoadVM
+    ├── ArmySavedRowVM
+    ├── ArmyUnitTreeRowVM
     ├── ArmyUnitVM
-    ├── DatasheetsPageLoader
+    ├── DatasheetListItemVM
     ├── DatasheetsPageState
-    ├── DatasheetsRenderer
-    ├── DatasheetsTextFormatter
+    ├── GameArmyImportVM
     ├── GameArmyUnitVM
-    ├── GameStrategyVM
-    ├── GameSubUnitVM
-    ├── GameWeaponVM
-    └── UnitFactorya
+    └── GameStrategyVM
 ```
-
 
 ---
 
@@ -185,24 +190,39 @@ Each controller is connected to an FXML view and is responsible for:
 
 - responding to UI events
 - updating UI components
-- calling services or managers to process data
+- delegating work to services, managers, or view models
 
-Controllers do **not access the database directly**.
+Controllers do **not** access the database directly.
+
+---
+
+## ViewModel Layer
+
+Provides UI-facing data models and presentation helpers.
+
+Responsibilities include:
+
+- preparing domain data for display
+- storing page-level UI state
+- reducing controller complexity
+- supporting JavaFX rendering and list/table presentation
+
+This layer helps separate presentation logic from business logic.
 
 ---
 
 ## Manager Layer
 
-Manages runtime game states and gameplay flow.
+Manages runtime game state and gameplay flow.
 
 Responsibilities include:
 
+- army-building state coordination
 - round progression
 - command point tracking
-- battle state management
-- army runtime state management
+- stratagem usage tracking
 
-Managers coordinate gameplay logic but do not directly interact with the database.
+Managers coordinate live gameplay behavior but do not directly interact with the database.
 
 ---
 
@@ -213,11 +233,11 @@ Contains the core business logic of the application.
 Responsibilities include:
 
 - loading static game data
-- processing game rules
-- providing processed data to controllers
+- importing and transforming army data
+- processing combat-related logic
 - coordinating between repositories and managers
 
-Services act as the **main bridge between UI and data layers**.
+Services act as the **main bridge between the UI layer and the data layer**.
 
 ---
 
@@ -228,8 +248,9 @@ Provides an abstraction over database access.
 Responsibilities include:
 
 - retrieving domain objects from the database
-- converting database records into model objects
-- performing domain-specific queries
+- converting database rows into model objects
+- performing table-specific and aggregate queries
+- isolating query logic from upper layers
 
 Repositories rely on the DAO layer to execute SQL operations.
 
@@ -255,11 +276,13 @@ This layer isolates SQL logic from the rest of the system.
 Represent persistent game data stored in the database, including:
 
 - units
-- weapons
+- datasheets
 - abilities
 - factions
-- keywords
-- datasheets
+- detachments
+- stratagems
+- wargear
+- army records
 
 These models are mapped to database tables using custom annotations.
 
@@ -271,17 +294,55 @@ Represent the state of a running game session.
 
 Examples include:
 
+- battle state
 - player state
 - army instances
 - unit instances
-- battle state
-- combat phases
+- stratagem instances
+- combat phases and weapon profiles
 
-This data exists only during gameplay and is **not stored in the database**.
+This data exists only during gameplay and is **not stored directly in the database**.
+
+---
+
+## Supporting Components
+
+### Annotation Package
+
+Defines custom annotations used for object-relational mapping and schema generation.
+
+Examples include:
+
+- primary key definitions
+- foreign key constraints
+- nullability rules
+- uniqueness constraints
+- table and column metadata
+
+---
+
+### Aggregate Package
+
+Provides grouped domain objects that combine data from multiple repositories.
+
+This helps simplify complex reads and writes that span several related tables.
+
+---
+
+### Utility Package
+
+Contains reusable helpers for parsing, formatting, JavaFX support, SQL generation, and CSV-to-database import workflows.
+
+---
+
+### Tools Package
+
+Contains setup and developer support utilities, such as database initialization.
 
 ---
 
 ## External Components
+
 ## Resources
 
 ### FXML Views
@@ -292,10 +353,12 @@ Examples include:
 
 - MainUI
 - GameUI
-- Army UI
-- Datasheets viewer
-- Rule editor
-- Weapon editor
+- Army
+- ArmyImport
+- Datasheets
+- RuleEditor
+- UnitAbility
+- WeaponEditor
 
 ---
 
@@ -311,47 +374,45 @@ Contains static Warhammer 40k data used to populate the database during initiali
 
 ---
 
-### SQL Schema
+### JSON Rules Data
 
-Defines the database structure and is used to initialize the SQLite database.
-
+Stores structured game rules used by the rule-processing subsystem.
 
 ---
 
-## Model Layer
-
-### Static Data
-
-Represents persistent game data stored in the database, such as:
-
-- units  
-- weapons  
-- abilities  
-- factions  
-- keywords  
-
-These classes are mapped to database tables using custom annotations.
-
-### Runtime Instance Data
-
-Represents the state of a running game session, including:
-
-- battle state  
-- player  
-- unit instances  
-- game phases  
-
-This data exists only during gameplay and is not directly stored in the database.
-
 ## External Component
-```
+```text
 Resources
 ├── csv
+│   ├── Abilities.csv
+│   ├── Army.csv
+│   ├── Army_detachment.csv
+│   ├── Army_units.csv
+│   ├── Army_wargear.csv
+│   ├── Datasheets.csv
+│   ├── Datasheets_abilities.csv
+│   ├── Datasheets_detachment_abilities.csv
+│   ├── Datasheets_enhancements.csv
+│   ├── Datasheets_keywords.csv
+│   ├── Datasheets_leader.csv
+│   ├── Datasheets_models.csv
+│   ├── Datasheets_models_cost.csv
+│   ├── Datasheets_options.csv
+│   ├── Datasheets_stratagems.csv
+│   ├── Datasheets_unit_composition.csv
+│   ├── Datasheets_wargear.csv
+│   ├── Detachments.csv
+│   ├── Detachment_abilities.csv
+│   ├── Enhancements.csv
+│   ├── Factions.csv
+│   ├── Last_update.csv
+│   ├── Source.csv
+│   └── Stratagems.csv
 │
 ├── eecs2311/group2/wh40k_easycombat
 │   ├── application.css
 │   ├── Army.fxml
-│   ├── armyImport.fxml
+│   ├── ArmyImport.fxml
 │   ├── Datasheets.fxml
 │   ├── GameUI.fxml
 │   ├── MainUI.fxml
@@ -359,29 +420,16 @@ Resources
 │   ├── UnitAbility.fxml
 │   └── WeaponEditor.fxml
 │
-└── sql
-    ├── 001_schema.sql
-    └── WarHammer40kRules.json
+└── WarHammer40kRules.json
 ```
-
-## Resources
-## FXML Views
-
-Define the layout of the user interface and are loaded by JavaFX controllers.
-
-## CSS
-
-Provides consistent styling for the entire application.
-
-## SQL Schema
-
-Defines the database structure and is used during database initialization.
 
 ## Dependency Flow
-```
+```text
 FXML Views
       ↓
 Controllers
+      ↓
+ViewModels / UI Helpers
       ↓
 Managers / Services
       ↓
