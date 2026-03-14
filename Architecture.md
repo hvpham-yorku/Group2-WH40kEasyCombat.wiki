@@ -33,11 +33,6 @@ Main
 │   ├── Table
 │   └── Unique
 │
-├── aggregate
-│   ├── ArmyAggregate
-│   ├── ArmyWriteAggregate
-│   └── DatasheetAggregate
-│
 ├── cell
 │   ├── ArmyUnitCell
 │   ├── GameArmyUnitCell
@@ -97,6 +92,11 @@ Main
 │   ├── Source
 │   └── Stratagems
 │
+├── model.aggregate
+│   ├── ArmyAggregate
+│   ├── ArmyWriteAggregate
+│   └── DatasheetAggregate
+|
 ├── model.instance
 │   ├── ArmyInstance
 │   ├── BattleState
@@ -137,7 +137,7 @@ Main
 │   └── StratagemsRepository
 │
 ├── service
-│   ├── ArmyCrudService
+│   ├── ArmyBundleService
 │   ├── ArmyEditorService
 │   ├── CombatService
 │   ├── GameArmyImportService
