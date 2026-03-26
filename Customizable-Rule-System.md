@@ -27,19 +27,45 @@ The system operates in a two-stage pipeline:
 * **Member Access**: `Object.Property` (e.g., `attacker.S`). 
     * *Note: Supports Map keys or Java Class fields via reflection only.*
 
-### 3.2 Dice Operations
-| Instruction | Syntax | Description |
-| :--- | :--- | :--- |
-| **roll** | `roll count -> var` | Rolls N number of D6 dice. |
-| **fixed** | `fixed 1 2 6 -> var` | Creates a static pool (for testing/fate dice). |
-| **reroll** | `reroll pool (@ == X) -> new_pool` | Rerolls dice meeting a condition. |
-| **filter** | `filter pool (@ >= X \|\| @ < Y) -> result` | Keeps dice that pass a threshold (e.g., 4+). |
-| **count** | `count pool -> var` | Returns the integer count of dice in a pool. |
-| **sum** | `sum pool -> var` | Returns the total sum of all values in a pool. |
-| **merge** | `merge poolA poolB poolC -> poolABC` | Combines multiple pools and return it as a new pool. |
-| **print** | `print pool` | Print the variable. |
+### 3.2 Dice & Pool Operations
 
-### 3.3 Logical Control
+The DSL uses a **Pool-based** logic. Commands like `roll` and `fixed` create a "Dice Pool" (a collection of integers), while `filter` and `reroll` manipulate those collections.
+
+#### 🗝️ Symbol Legend
+| Symbol | Meaning | Example |
+| :--- | :--- | :--- |
+| `->` | **Flow/Assignment**: Moves result into a variable. | `10 -> hp` |
+| `@` | **The Iterator**: Represents each individual die value within a pool. | `@ >= 3` |
+| `\|\|` | **Logical OR**: Combines conditions. | `@ == 1 \|\| @ == 2` |
+| `&&` | **Logical AND**: Combines conditions. | `@ == 1 && @ == 2` |
+
+#### Instruction Reference
+| Instruction | Syntax | Detailed Description |
+| :--- | :--- | :--- |
+| **roll** | `roll count -> var` | Generates a pool of `count` random integers (1-6). |
+| **fixed** | `fixed 1 2 6 -> var` | Manually defines a pool. Essential for testing or "Fate Dice." |
+| **reroll** | `reroll p (@ == X) -> p2` | Takes dice matching the condition and replaces them with new rolls. |
+| **filter** | `filter p (@ >= X) -> p2` | Creates a new pool containing only the dice that satisfy the condition. |
+| **count** | `count pool -> var` | **Converts Pool to Integer**: Counts how many dice are in the pool. |
+| **sum** | `sum pool -> var` | **Converts Pool to Integer**: Adds all dice values together. |
+| **merge** | `merge pA pB -> pC` | Combines multiple pools into one single large pool. |
+| **keep_high** | `keep_high pool N -> p2` | Sort & Select: Takes the N highest values from the pool. |
+| **keep_low** | `keep_low pool N -> p2` | Sort & Select: Takes the N highest values from the pool. |
+| **print** | `print var` | Debugging tool: Outputs the variable or pool content to the console. |
+
+### 3.3 Advanced Expression Examples
+
+To help you understand the power of the `@` iterator and logical operators:
+
+#### 1. Reroll 1s and 2s
+This is a common Warhammer buff (e.g., "Reroll hit rolls of 1 or 2").
+
+```warhammer
+roll 10 -> hits
+reroll hits (@ == 1 || @ == 2) -> improved_hits
+```
+
+### 3.4 Logical Control
 * **Conditional (If)**:
     ```warhammer
     if (flag == 1)
