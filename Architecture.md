@@ -2,11 +2,11 @@
 ```text
 UI (FXML + Controllers)
         ↓
-ViewModel / UI Support
+ViewModel + Controller Helpers
         ↓
-Manager Layer (Runtime State Coordination)
+Manager Layer (Lightweight State Utilities)
         ↓
-Service Layer (Business Logic)
+Service Layer (Game, Mission, Rule, Auto-Battle, Data)
         ↓
 Repository Layer
         ↓
@@ -19,6 +19,7 @@ SQLite Database
 ```text
 Main
 ├── Main.java
+├── module-info.java
 │
 ├── annotation
 │   ├── AutoIncrement
@@ -41,19 +42,40 @@ Main
 ├── controller
 │   ├── ArmyController
 │   ├── ArmyImportController
+│   ├── AutoBattleController
+│   ├── BattleLogController
+│   ├── BattleShockController
 │   ├── DatasheetsController
+│   ├── EditorStratagemTargetController
+│   ├── GameSetupController
 │   ├── GameUIController
 │   ├── MainUIController
-│   ├── RuleEditorController
-│   ├── UnitAbilityController
-│   └── WeaponEditorController
+│   ├── MissionCardController
+│   └── RuleEditorController
 │
 ├── controller.helper
 │   ├── ArmyControllerDataHelper
 │   ├── ArmyEditorControllerHelper
+│   ├── ArmyImportApplyHelper
+│   ├── ArmyImportDialogHelper
+│   ├── ArmyImportSummaryFormatter
+│   ├── AutoBattleLogFormatter
+│   ├── AutoBattleOptionalRuleHelper
+│   ├── AutoBattleViewHelper
 │   ├── DatasheetsPageControllerHelper
 │   ├── DatasheetsRenderHelper
-│   └── DialogHelper
+│   ├── DialogHelper
+│   ├── GameUIDiceHelper
+│   ├── GameUIMissionHelper
+│   ├── GameUIPrimaryMissionHelper
+│   ├── GameUIScoreHelper
+│   ├── GameUISetupHelper
+│   ├── GameUIStrategyHelper
+│   ├── GameUITurnHelper
+│   ├── GameUIWindowHelper
+│   ├── MissionCardRenderHelper
+│   ├── RuleEditorFormMapper
+│   └── RuleEditorVisualBuilderHelper
 │
 ├── db
 │   ├── Dao
@@ -63,7 +85,6 @@ Main
 ├── manager
 │   ├── ArmyBuilderManager
 │   ├── CommandPointManager
-│   ├── RoundManager
 │   └── StratagemUseManager
 │
 ├── model
@@ -96,16 +117,54 @@ Main
 │   ├── ArmyAggregate
 │   ├── ArmyWriteAggregate
 │   └── DatasheetAggregate
-|
+│
+├── model.combat
+│   ├── AttackResult
+│   ├── AutoBattleResolution
+│   ├── BattleShockTestResult
+│   ├── CasualtyUpdate
+│   ├── FightPhaseState
+│   ├── PendingDamage
+│   ├── PendingDamageStepResult
+│   ├── PhaseAdvanceResult
+│   └── ResolvedAttack
+│
+├── model.editor
+│   ├── EditorActiveEffect
+│   ├── EditorRerollType
+│   ├── EditorRuleAttackType
+│   ├── EditorRuleDefinition
+│   ├── EditorRuleDuration
+│   ├── EditorRuleModifiers
+│   ├── EditorRulePhase
+│   ├── EditorRuleTargetRole
+│   ├── EditorRuleType
+│   └── RuleEditorListItem
+│
 ├── model.instance
 │   ├── ArmyInstance
 │   ├── BattleState
+│   ├── GameSetupConfig
 │   ├── Phase
 │   ├── Player
 │   ├── StratagemInstance
+│   ├── UnitAbilityProfile
 │   ├── UnitInstance
 │   ├── UnitModelInstance
 │   └── WeaponProfile
+│
+├── model.mission
+│   ├── MissionCard
+│   ├── MissionDecision
+│   ├── MissionResolution
+│   ├── MissionType
+│   └── SecondaryMissionMode
+│
+├── model.snapshot
+│   ├── ISnapshot
+│   ├── LogSnapshot
+│   ├── SnapshotType
+│   └── StateSnapshot
 │
 ├── repository
 │   ├── AbilitiesRepository
@@ -139,18 +198,84 @@ Main
 ├── service
 │   ├── ArmyBundleService
 │   ├── ArmyEditorService
+│   ├── ArmyWh40kAppImportService
+│   ├── BattleLogService
+│   ├── SnapshotService
+│   ├── StaticDataService
+│   ├── WahapediaCsvUpdateService
+│   └── WarhammerCommunityNewsService
+│
+├── service.autobattle
+│   ├── AttackKeywordContext
+│   ├── AutoBattler
+│   ├── AutoBattleMode
+│   ├── AutoBattleService
+│   ├── FightPhaseOrderService
+│   ├── FightStep
+│   ├── PendingDamageSession
+│   └── WeaponKeywordsService
+│
+├── service.calculations
+│   ├── BattleShockCalculations
+│   ├── ChargePhaseCalculations
+│   ├── DiceService
+│   ├── ShootingCalculations
+│   └── UnitStrengthCalculations
+│
+├── service.editor
+│   ├── EditorEffectRuntimeService
+│   ├── EditorRuleApplicationService
+│   ├── EditorRuleFileStore
+│   ├── RuleEditorService
+│   ├── VisualVmScriptBuilder
+│   └── VmRuleLibraryService
+│
+├── service.game
+│   ├── ArmyListStateService
+│   ├── BattleShockService
 │   ├── CombatService
 │   ├── GameArmyImportService
-│   └── StaticDataService
+│   ├── GameEngine
+│   └── GameSetupService
+│
+├── service.mission
+│   ├── MissionService
+│   └── MissionSessionService
 │
 ├── service.ruleservice
 │   ├── ruleFile
-│   ├── RuleMain
 │   ├── ruleSearcher
 │   ├── ruleSorter
 │   ├── WHContent
 │   ├── WHPage
 │   └── WHRoot
+│
+├── service.vm
+│   ├── CompiledRule
+│   ├── DefaultRuleService
+│   ├── DicePool
+│   ├── DSLException
+│   ├── ExecutionContext
+│   ├── ExpressionParser
+│   ├── Instruction
+│   ├── OpCode
+│   ├── RuleCompiler
+│   ├── RuleContext
+│   ├── RuleResult
+│   ├── RuleService
+│   ├── RuleVM
+│   └── VMService
+│
+├── service.vm.expr
+│   ├── ArithmeticExpr
+│   ├── BaseBinaryExpr
+│   ├── ComparisonExpr
+│   ├── ConstExpr
+│   ├── Expression
+│   ├── LogicalExpr
+│   ├── PropertyExpr
+│   ├── UnaryExpr
+│   └── VarExpr
 │
 ├── tools
 │   └── SetupDatabase
@@ -160,7 +285,6 @@ Main
 │   ├── CostTier
 │   ├── CsvToSqliteImporter
 │   ├── FixedAspectView
-│   ├── FxReflectionHelper
 │   ├── GameHtmlTextBuilder
 │   ├── IntListCodec
 │   ├── JavaGenerator
@@ -173,11 +297,13 @@ Main
     ├── ArmySavedRowVM
     ├── ArmyUnitTreeRowVM
     ├── ArmyUnitVM
+    ├── BattleShockUnitVM
     ├── DatasheetListItemVM
     ├── DatasheetsPageState
     ├── GameArmyImportVM
     ├── GameArmyUnitVM
-    └── GameStrategyVM
+    ├── GameStrategyVM
+    └── MissionEntryVM
 ```
 
 ---
@@ -190,7 +316,8 @@ Each controller is connected to an FXML view and is responsible for:
 
 - responding to UI events
 - updating UI components
-- delegating work to services, managers, or view models
+- coordinating dialogs, setup screens, and battle subviews
+- delegating work to helpers, managers, services, or view models
 
 Controllers do **not** access the database directly.
 
@@ -202,27 +329,26 @@ Provides UI-facing data models and presentation helpers.
 
 Responsibilities include:
 
-- preparing domain data for display
+- preparing army, mission, stratagem, and battle-shock data for display
 - storing page-level UI state
 - reducing controller complexity
-- supporting JavaFX rendering and list/table presentation
+- supporting JavaFX list, table, and dialog rendering
 
-This layer helps separate presentation logic from business logic.
+This layer helps separate presentation logic from domain and persistence logic.
 
 ---
 
 ## Manager Layer
 
-Manages runtime game state and gameplay flow.
+Provides lightweight state and validation utilities used by the UI layer.
 
 Responsibilities include:
 
-- army-building state coordination
-- round progression
-- command point tracking
-- stratagem usage tracking
+- army-builder state coordination
+- command point parsing and updates
+- stratagem-use validation and result generation
 
-Managers coordinate live gameplay behavior but do not directly interact with the database.
+Managers handle focused runtime utilities, while most turn, mission, and combat flow is coordinated in the service layer.
 
 ---
 
@@ -232,10 +358,13 @@ Contains the core business logic of the application.
 
 Responsibilities include:
 
-- loading static game data
-- importing and transforming army data
-- processing combat-related logic
-- coordinating between repositories and managers
+- loading and caching static game data
+- creating, updating, and deleting army bundles
+- importing armies into game runtime models
+- coordinating combat, battle-shock, missions, scoring, and battle setup
+- resolving auto-battle attacks and combat calculations
+- managing rule editing, visual rule building, and VM-backed custom rules
+- handling snapshots, battle logs, and external data update workflows
 
 Services act as the **main bridge between the UI layer and the data layer**.
 
@@ -250,7 +379,7 @@ Responsibilities include:
 - retrieving domain objects from the database
 - converting database rows into model objects
 - performing table-specific and aggregate queries
-- isolating query logic from upper layers
+- supporting both single-entity and bundle-level reads/writes
 
 Repositories rely on the DAO layer to execute SQL operations.
 
@@ -264,6 +393,7 @@ Handles low-level database operations such as:
 - transaction handling
 - generic CRUD operations
 - annotation-based SQL mapping
+- schema generation and SQL execution support
 
 This layer isolates SQL logic from the rest of the system.
 
@@ -275,33 +405,44 @@ This layer isolates SQL logic from the rest of the system.
 
 Represent persistent game data stored in the database, including:
 
-- units
 - datasheets
 - abilities
 - factions
 - detachments
 - stratagems
+- enhancements
 - wargear
-- army records
+- army records and related join tables
 
 These models are mapped to database tables using custom annotations.
 
 ---
 
-### Runtime Instance Models
+### Aggregate Models
 
-Represent the state of a running game session.
+Located in: **model.aggregate**
 
-Examples include:
+These models combine related records into richer structures such as:
 
-- battle state
-- player state
-- army instances
-- unit instances
-- stratagem instances
-- combat phases and weapon profiles
+- complete army bundles
+- write bundles for persistence operations
+- datasheet bundles with costs, keywords, abilities, wargear, and options
 
-This data exists only during gameplay and is **not stored directly in the database**.
+They simplify complex reads and writes across multiple repositories.
+
+---
+
+### Runtime and Domain Support Models
+
+The project also includes specialized runtime/domain models in:
+
+- **model.instance** for live game state
+- **model.combat** for attack resolution and phase results
+- **model.mission** for mission cards and mission outcomes
+- **model.editor** for custom rule-editor definitions
+- **model.snapshot** for battle log and state snapshots
+
+This data supports gameplay and rule execution and is not stored in the same way as the base static data tables.
 
 ---
 
@@ -321,23 +462,15 @@ Examples include:
 
 ---
 
-### Aggregate Package
-
-Provides grouped domain objects that combine data from multiple repositories.
-
-This helps simplify complex reads and writes that span several related tables.
-
----
-
 ### Utility Package
 
-Contains reusable helpers for parsing, formatting, JavaFX support, SQL generation, and CSV-to-database import workflows.
+Contains reusable helpers for parsing, formatting, UI support, SQL generation, and CSV-to-database import workflows.
 
 ---
 
 ### Tools Package
 
-Contains setup and developer support utilities, such as database initialization.
+Contains setup and developer support utilities, such as database initialization and repository code generation.
 
 ---
 
@@ -352,19 +485,23 @@ Define the layout of the user interface and are loaded by JavaFX controllers.
 Examples include:
 
 - MainUI
+- GameSetup
 - GameUI
 - Army
 - ArmyImport
 - Datasheets
 - RuleEditor
-- UnitAbility
-- WeaponEditor
+- MissionCard
+- BattleLog
+- BattleShock
+- AutoBattle
+- EditorStratagemTarget
 
 ---
 
 ### CSS
 
-Provides consistent styling for the entire application UI.
+Provides consistent styling for the application UI.
 
 ---
 
@@ -374,9 +511,27 @@ Contains static Warhammer 40k data used to populate the database during initiali
 
 ---
 
+### Mission Data
+
+Stores primary and secondary mission definitions used by the mission system.
+
+---
+
+### DSL Rule Files
+
+Contain VM-executable custom rule scripts loaded at startup.
+
+---
+
 ### JSON Rules Data
 
-Stores structured game rules used by the rule-processing subsystem.
+Stores structured rule content used by the rule-processing subsystem.
+
+---
+
+### SQL Schema
+
+Stores the generated database schema used to initialize the SQLite database.
 
 ---
 
@@ -409,16 +564,30 @@ Resources
 │   ├── Source.csv
 │   └── Stratagems.csv
 │
+├── dsl
+│   └── dsl_basic_roll.rule
+│
 ├── eecs2311/group2/wh40k_easycombat
 │   ├── application.css
 │   ├── Army.fxml
 │   ├── ArmyImport.fxml
+│   ├── AutoBattle.fxml
+│   ├── BattleLog.fxml
+│   ├── BattleShock.fxml
 │   ├── Datasheets.fxml
+│   ├── EditorStratagemTarget.fxml
+│   ├── GameSetup.fxml
 │   ├── GameUI.fxml
 │   ├── MainUI.fxml
-│   ├── RuleEditor.fxml
-│   ├── UnitAbility.fxml
-│   └── WeaponEditor.fxml
+│   ├── MissionCard.fxml
+│   └── RuleEditor.fxml
+│
+├── mission
+│   ├── PrimaryMission.txt
+│   └── SecondaryMission.txt
+│
+├── sql
+│   └── 001_schema.sql
 │
 └── WarHammer40kRules.json
 ```
@@ -429,7 +598,7 @@ FXML Views
       ↓
 Controllers
       ↓
-ViewModels / UI Helpers
+ViewModels / Controller Helpers
       ↓
 Managers / Services
       ↓
