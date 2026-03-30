@@ -1,10 +1,17 @@
-## The software follows a **layered architecture**:
+# System Architecture
+
+## Architecture Overview
+
+The software follows a layered architecture that separates startup concerns, UI behavior, gameplay logic, rule execution, and persistence.
+
 ```text
+Startup / Bootstrap
+        ↓
 UI (FXML + Controllers)
         ↓
 ViewModel + Controller Helpers
         ↓
-Manager Layer (Lightweight State Utilities)
+Manager Layer (Lightweight Runtime Utilities)
         ↓
 Service Layer (Game, Mission, Rule, Auto-Battle, Data)
         ↓
@@ -15,7 +22,43 @@ DAO / Database Layer
 SQLite Database
 ```
 
+This structure keeps responsibilities isolated and makes the system easier to extend, test, and maintain.
+
+---
+
+## Startup Flow
+
+The current project includes a dedicated startup pipeline before the main menu is shown.
+
+```text
+Main
+  ↓
+Loading.fxml + LoadingController
+  ↓
+AppBootstrap
+  ├── BundledResourceManager.ensureBundledResourcesAvailable()
+  ├── Database.useApplicationDatabase()
+  ├── Database.ensureSchema()
+  ├── VMService.loadFolder(AppPaths.getBundledDslDirectory())
+  └── CsvToSqliteImporter.importDefaultCsvSeedLike(false)
+  ↓
+MainUI.fxml + MainUIController
+```
+
+### Startup Responsibilities
+
+- show a loading screen while initialization runs in the background
+- prepare bundled runtime resources
+- create or open the application database in the runtime data directory
+- ensure the SQLite schema exists
+- load built-in DSL rule files
+- seed the database from CSV files when needed
+- transition to the main menu after startup succeeds
+
+---
+
 ## Internal Components
+
 ```text
 Main
 ├── Main.java
@@ -49,6 +92,7 @@ Main
 │   ├── EditorStratagemTargetController
 │   ├── GameSetupController
 │   ├── GameUIController
+│   ├── LoadingController
 │   ├── MainUIController
 │   ├── MissionCardController
 │   └── RuleEditorController
@@ -281,6 +325,9 @@ Main
 │   └── SetupDatabase
 │
 ├── util
+│   ├── AppBootstrap
+│   ├── AppPaths
+│   ├── BundledResourceManager
 │   ├── CostParser
 │   ├── CostTier
 │   ├── CsvToSqliteImporter
@@ -308,7 +355,32 @@ Main
 
 ---
 
-## Controller Layer
+## Layer Responsibilities
+
+### Startup / Bootstrap Layer
+
+This layer is responsible for preparing the runtime environment before the user reaches the main menu.
+
+Responsibilities include:
+
+- showing a loading screen during initialization
+- preparing runtime directories and bundled resources
+- selecting the application database location
+- ensuring the SQLite schema exists
+- loading built-in DSL rule files
+- importing starter CSV data when required
+
+This layer is mainly implemented by:
+
+- `Main`
+- `LoadingController`
+- `AppBootstrap`
+- `AppPaths`
+- `BundledResourceManager`
+
+---
+
+### Controller Layer
 
 Handles all user interactions and UI logic.
 
@@ -316,86 +388,99 @@ Each controller is connected to an FXML view and is responsible for:
 
 - responding to UI events
 - updating UI components
-- coordinating dialogs, setup screens, and battle subviews
+- opening supporting windows and dialogs
 - delegating work to helpers, managers, services, or view models
 
 Controllers do **not** access the database directly.
 
 ---
 
-## ViewModel Layer
+### ViewModel + Helper Layer
 
-Provides UI-facing data models and presentation helpers.
+This layer supports presentation logic and keeps controllers lightweight.
 
 Responsibilities include:
 
-- preparing army, mission, stratagem, and battle-shock data for display
+- preparing domain data for display
 - storing page-level UI state
-- reducing controller complexity
-- supporting JavaFX list, table, and dialog rendering
+- formatting mission, army, battle-shock, and stratagem rows
+- centralizing repeated UI wiring and rendering logic
 
-This layer helps separate presentation logic from domain and persistence logic.
+This layer improves separation between UI rendering and business logic.
 
 ---
 
-## Manager Layer
+### Manager Layer
 
-Provides lightweight state and validation utilities used by the UI layer.
+Managers provide lightweight state utilities used by the UI.
 
 Responsibilities include:
 
-- army-builder state coordination
+- army-building state coordination
 - command point parsing and updates
 - stratagem-use validation and result generation
 
-Managers handle focused runtime utilities, while most turn, mission, and combat flow is coordinated in the service layer.
+Managers are intentionally narrow in scope. Larger battle-flow logic is handled by the service layer.
 
 ---
 
-## Service Layer
+### Service Layer
 
 Contains the core business logic of the application.
 
 Responsibilities include:
 
 - loading and caching static game data
-- creating, updating, and deleting army bundles
-- importing armies into game runtime models
-- coordinating combat, battle-shock, missions, scoring, and battle setup
-- resolving auto-battle attacks and combat calculations
-- managing rule editing, visual rule building, and VM-backed custom rules
-- handling snapshots, battle logs, and external data update workflows
+- army creation, editing, and import workflows
+- game setup and runtime battle-state coordination
+- mission loading and mission-session tracking
+- auto-battle attack resolution and combat calculations
+- custom rule editing and DSL-based rule execution
+- battle logging and snapshot history
+- content update workflows for CSV data and news feeds
 
-Services act as the **main bridge between the UI layer and the data layer**.
+The service layer is split into subpackages:
+
+- `service` for top-level orchestration and integration services
+- `service.game` for runtime combat and setup workflows
+- `service.mission` for mission content and session state
+- `service.autobattle` for automated attack resolution
+- `service.calculations` for reusable combat math
+- `service.editor` for rule-editor workflows
+- `service.vm` for DSL compilation and execution
+- `service.ruleservice` for structured JSON rule browsing/searching
 
 ---
 
-## Repository Layer
+### Repository Layer
 
 Provides an abstraction over database access.
 
 Responsibilities include:
 
-- retrieving domain objects from the database
+- retrieving domain objects from SQLite
 - converting database rows into model objects
-- performing table-specific and aggregate queries
-- supporting both single-entity and bundle-level reads/writes
+- performing entity-specific and bundle-level queries
+- isolating SQL access from upper layers
 
 Repositories rely on the DAO layer to execute SQL operations.
 
 ---
 
-## Database Layer (DAO)
+### Database Layer (DAO)
 
-Handles low-level database operations such as:
+Handles low-level persistence concerns.
+
+Responsibilities include:
 
 - database connection management
 - transaction handling
 - generic CRUD operations
-- annotation-based SQL mapping
-- schema generation and SQL execution support
+- annotation-based SQL mapping support
+- schema initialization
+- runtime database path management
 
-This layer isolates SQL logic from the rest of the system.
+The database is now initialized against an application data directory rather than only the project root.
 
 ---
 
@@ -403,74 +488,65 @@ This layer isolates SQL logic from the rest of the system.
 
 ### Static Data Models
 
-Represent persistent game data stored in the database, including:
+Static table-backed models live in the base `model` package.
+
+Examples include:
 
 - datasheets
 - abilities
 - factions
-- detachments
 - stratagems
+- detachments
 - enhancements
-- wargear
-- army records and related join tables
+- army records
+- datasheet relation tables
 
-These models are mapped to database tables using custom annotations.
+These classes represent persistent game data stored in SQLite.
 
 ---
 
 ### Aggregate Models
 
-Located in: **model.aggregate**
+Aggregate models live in `model.aggregate`.
 
-These models combine related records into richer structures such as:
+Examples include:
 
-- complete army bundles
-- write bundles for persistence operations
-- datasheet bundles with costs, keywords, abilities, wargear, and options
+- `ArmyAggregate`
+- `ArmyWriteAggregate`
+- `DatasheetAggregate`
 
-They simplify complex reads and writes across multiple repositories.
+These models group related database records into richer read/write structures.
 
 ---
 
 ### Runtime and Domain Support Models
 
-The project also includes specialized runtime/domain models in:
+Additional domain-specific model packages support live gameplay and advanced features:
 
-- **model.instance** for live game state
-- **model.combat** for attack resolution and phase results
-- **model.mission** for mission cards and mission outcomes
-- **model.editor** for custom rule-editor definitions
-- **model.snapshot** for battle log and state snapshots
+- `model.instance` for live battle-state objects
+- `model.combat` for combat results and pending-damage workflows
+- `model.mission` for mission cards and mission resolution
+- `model.editor` for custom rule definitions and active effects
+- `model.snapshot` for battle-log and undo-style snapshot history
 
-This data supports gameplay and rule execution and is not stored in the same way as the base static data tables.
-
----
-
-## Supporting Components
-
-### Annotation Package
-
-Defines custom annotations used for object-relational mapping and schema generation.
-
-Examples include:
-
-- primary key definitions
-- foreign key constraints
-- nullability rules
-- uniqueness constraints
-- table and column metadata
+These models support gameplay and rule execution rather than simple table persistence.
 
 ---
 
-### Utility Package
+## Utility and Infrastructure Components
 
-Contains reusable helpers for parsing, formatting, UI support, SQL generation, and CSV-to-database import workflows.
+The `util` package now plays a larger architectural role.
 
----
+### Key responsibilities include:
 
-### Tools Package
+- application bootstrap and runtime path management
+- bundled resource extraction and synchronization
+- JavaFX scene switching and responsive layout support
+- CSV-to-SQLite import workflows
+- SQL generation and repository code generation
+- text formatting and cost parsing helpers
 
-Contains setup and developer support utilities, such as database initialization and repository code generation.
+The `tools` package contains developer-facing setup utilities such as `SetupDatabase`.
 
 ---
 
@@ -480,62 +556,63 @@ Contains setup and developer support utilities, such as database initialization 
 
 ### FXML Views
 
-Define the layout of the user interface and are loaded by JavaFX controllers.
+Define the structure of the JavaFX UI and are loaded by controllers.
 
-Examples include:
+Current views include:
 
-- MainUI
-- GameSetup
-- GameUI
-- Army
-- ArmyImport
-- Datasheets
-- RuleEditor
-- MissionCard
-- BattleLog
-- BattleShock
-- AutoBattle
-- EditorStratagemTarget
+- `Loading.fxml`
+- `MainUI.fxml`
+- `GameSetup.fxml`
+- `GameUI.fxml`
+- `Army.fxml`
+- `ArmyImport.fxml`
+- `Datasheets.fxml`
+- `AutoBattle.fxml`
+- `BattleShock.fxml`
+- `BattleLog.fxml`
+- `MissionCard.fxml`
+- `EditorStratagemTarget.fxml`
+- `RuleEditor.fxml`
 
 ---
 
 ### CSS
 
-Provides consistent styling for the application UI.
+`application.css` provides shared styling for the UI.
 
 ---
 
 ### CSV Data
 
-Contains static Warhammer 40k data used to populate the database during initialization.
-
----
-
-### Mission Data
-
-Stores primary and secondary mission definitions used by the mission system.
+The `csv` directory contains seed data used to populate or refresh the SQLite database.
 
 ---
 
 ### DSL Rule Files
 
-Contain VM-executable custom rule scripts loaded at startup.
+The `dsl` directory contains built-in `.rule` scripts loaded by the VM system during startup.
+
+---
+
+### Mission Files
+
+The `mission` directory contains primary and secondary mission definitions used by the setup and mission-session services.
 
 ---
 
 ### JSON Rules Data
 
-Stores structured rule content used by the rule-processing subsystem.
+`WarHammer40kRules.json` stores structured rules content used by the rule-browsing subsystem.
 
 ---
 
 ### SQL Schema
 
-Stores the generated database schema used to initialize the SQLite database.
+`sql/001_schema.sql` stores the generated SQLite schema used by the runtime database layer.
 
 ---
 
-## External Component
+## Resource Layout
 ```text
 Resources
 ├── csv
@@ -578,6 +655,7 @@ Resources
 │   ├── EditorStratagemTarget.fxml
 │   ├── GameSetup.fxml
 │   ├── GameUI.fxml
+│   ├── Loading.fxml
 │   ├── MainUI.fxml
 │   ├── MissionCard.fxml
 │   └── RuleEditor.fxml
@@ -592,7 +670,11 @@ Resources
 └── WarHammer40kRules.json
 ```
 
+---
+
 ## Dependency Flow
+
+### Runtime UI Flow
 ```text
 FXML Views
       ↓
@@ -608,3 +690,28 @@ DAO Layer
       ↓
 SQLite Database
 ```
+
+### Startup Dependency Flow
+```text
+Loading Screen
+      ↓
+AppBootstrap
+      ↓
+Bundled Resources + Runtime Paths
+      ↓
+Database Schema + Seed Data + DSL Rules
+      ↓
+Main Menu
+```
+
+---
+
+## Summary
+
+The current architecture is built around three major ideas:
+
+- a **bootstrapped desktop runtime** that prepares resources, database state, and built-in rules before the app opens
+- a **layered gameplay architecture** that separates UI, rule execution, mission flow, combat flow, and persistence
+- a **hybrid content system** that combines SQLite-backed data, JSON rules, mission text files, and DSL rule scripts
+
+This makes the project more modular and better aligned with its current feature set, especially around startup flow, custom rule execution, mission handling, and automated combat resolution.
