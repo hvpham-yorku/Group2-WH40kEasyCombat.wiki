@@ -1,26 +1,5 @@
 # Package Structure
 
-## model.aggregate
-
-Aggregate classes combine related domain data from multiple tables into higher-level read/write models.
-
-### Key Files
-
-- `ArmyAggregate` → groups a saved army with its detachments, units, and wargear  
-- `ArmyWriteAggregate` → write model used when creating or updating an army bundle  
-- `DatasheetAggregate` → groups a datasheet with related models, wargear, abilities, keywords, options, costs, and other linked records  
-
-Used by:
-
-- `ArmyBundleService`
-- `ArmyEditorService`
-- `GameArmyImportService`
-- `StaticDataService`
-
-These classes reduce repeated multi-table query logic and simplify service-layer orchestration.
-
----
-
 ## annotation
 
 Custom ORM-style annotations used for automatic SQL generation and database mapping.
@@ -67,6 +46,7 @@ Each controller corresponds to an FXML view.
 
 | Controller | Responsibility |
 |------------|---------------|
+LoadingController | startup loading screen and initialization progress display
 MainUIController | main menu navigation, update tools, and news display
 GameSetupController | pre-battle setup, mission selection, army selection, and round configuration
 GameUIController | main combat screen logic, mission flow, CP/VP tracking, and stratagem usage
@@ -78,7 +58,7 @@ BattleShockController | battle-shock test dialog and result handling
 BattleLogController | battle log display and refresh
 MissionCardController | mission card display and resolution
 RuleEditorController | custom rule editing interface
-EditorStratagemTargetController | select a target unit for rule/stratagem application
+EditorStratagemTargetController | select a target unit for rule or stratagem application
 
 Controllers communicate with the **service, manager, viewmodel, and helper layers**, not the database directly.
 
@@ -86,7 +66,7 @@ Controllers communicate with the **service, manager, viewmodel, and helper layer
 
 ## controller.helper
 
-Provides shared controller-side helpers to reduce duplicated UI setup and loading logic.
+Provides shared controller-side helpers to reduce duplicated UI setup and rendering logic.
 
 | Helper | Responsibility |
 |--------|---------------|
@@ -123,7 +103,7 @@ Low-level database infrastructure.
 
 | File | Responsibility |
 |------|---------------|
-Database | connection management, schema generation, SQL execution, and repository code generation hooks
+Database | connection management, schema generation, runtime DB selection, and SQL execution
 Dao | generic CRUD operations
 Tx | transaction management
 
@@ -133,7 +113,7 @@ This layer isolates SQL execution from the rest of the application.
 
 ## manager
 
-Handles lightweight runtime coordination and editor-side state operations.
+Handles lightweight gameplay and editor-side state utilities.
 
 | Manager | Responsibility |
 |--------|---------------|
@@ -141,7 +121,7 @@ ArmyBuilderManager | add/remove/sort army units, calculate points, validate army
 CommandPointManager | parse, add, spend, and validate command points
 StratagemUseManager | validate stratagem usage and build the result shown in combat UI
 
-Managers provide focused gameplay utilities, while larger game-flow logic is handled in the service layer.
+Managers provide focused utilities, while larger game-flow logic is handled in the service layer.
 
 ---
 
@@ -167,16 +147,24 @@ These classes are:
 
 ---
 
-### Runtime and Domain Subpackages
+## model.aggregate
 
-The `model` package is extended by several specialized subpackages:
+Aggregate classes combine related domain data from multiple tables into higher-level read/write models.
 
-- `model.aggregate` → higher-level bundled read/write models
-- `model.instance` → live battle-state objects used during gameplay
-- `model.combat` → attack resolution, pending damage, and combat result models
-- `model.mission` → mission cards, mission types, and mission resolution data
-- `model.editor` → custom rule-editor definitions and effect models
-- `model.snapshot` → battle log and state snapshot models
+### Key Files
+
+- `ArmyAggregate` → groups a saved army with its detachments, units, and wargear  
+- `ArmyWriteAggregate` → write model used when creating or updating an army bundle  
+- `DatasheetAggregate` → groups a datasheet with related models, wargear, abilities, keywords, options, costs, and other linked records  
+
+Used by:
+
+- `ArmyBundleService`
+- `ArmyEditorService`
+- `GameArmyImportService`
+- `StaticDataService`
+
+These classes reduce repeated multi-table query logic and simplify service-layer orchestration.
 
 ---
 
@@ -217,7 +205,7 @@ Examples include:
 - `PhaseAdvanceResult`
 - `ResolvedAttack`
 
-These classes capture the results of attacks, phase advancement, and damage allocation.
+These classes capture attack outcomes, phase progression, and damage allocation state.
 
 ---
 
@@ -233,7 +221,7 @@ Examples include:
 - `MissionType`
 - `SecondaryMissionMode`
 
-These classes are used by the setup screen, mission deck/session services, and combat mission UI.
+These classes are used by setup, mission-session tracking, and mission UI workflows.
 
 ---
 
@@ -303,10 +291,8 @@ Repositories isolate database access from business logic.
 
 Contains top-level business and integration services.
 
-Examples:
-
 | Service | Responsibility |
-|-------|---------------|
+|--------|---------------|
 ArmyBundleService | create, update, delete, and favorite army bundles
 ArmyEditorService | build write bundles, load saved armies, and transform datasheets into editable army units
 ArmyWh40kAppImportService | import army lists from pasted WH40K App export text
@@ -454,6 +440,38 @@ These classes load and organize rules from JSON rule data.
 
 ---
 
+## util
+
+Utility and bootstrap tools used across the system.
+
+| Class | Responsibility |
+|------|---------------|
+AppBootstrap | startup initialization pipeline for resources, database, DSL rules, and seed data
+AppPaths | manage runtime application directories and database paths
+BundledResourceManager | synchronize bundled CSV and DSL resources into runtime storage
+FixedAspectView | responsive and aspect-ratio-aware JavaFX scene switching
+CsvToSqliteImporter | import CSV seed data into SQLite
+GameHtmlTextBuilder | build formatted HTML-like UI text
+CostParser | parse datasheet point-cost tiers
+CostTier | structured cost tier data used by army-building logic
+SqlGenerator | generate SQL schema from annotated model classes
+JavaGenerator | generate repository CRUD boilerplate from model classes
+IntListCodec | encode/decode integer lists
+StringListCodec | encode/decode string lists
+StatFormatter | build formatted unit stat lines
+
+---
+
+## tools
+
+Helper tools used for system setup.
+
+| Tool | Responsibility |
+|----|---------------|
+SetupDatabase | generate schema files, execute SQL scripts, and generate repository CRUD code
+
+---
+
 ## viewmodel
 
 Provides view-specific data models for the UI.
@@ -478,41 +496,13 @@ ViewModels separate UI representation from database models.
 
 ---
 
-## util
-
-Utility tools used across the system.
-
-| Class | Responsibility |
-|------|---------------|
-FixedAspectView | responsive and aspect-ratio-aware JavaFX scene switching
-CsvToSqliteImporter | import CSV seed data into SQLite
-GameHtmlTextBuilder | build formatted HTML-like UI text
-CostParser | parse datasheet point-cost tiers
-CostTier | structured cost tier data used by army-building logic
-SqlGenerator | generate SQL schema from annotated model classes
-JavaGenerator | generate repository CRUD boilerplate from model classes
-IntListCodec | encode/decode integer lists
-StringListCodec | encode/decode string lists
-StatFormatter | build formatted unit stat lines
-
----
-
-## tools
-
-Helper tools used for system setup.
-
-| Tool | Responsibility |
-|----|---------------|
-SetupDatabase | generate schema files, execute SQL scripts, and generate repository CRUD code
-
----
-
 # UI Structure
 
 FXML UI files define the layout of the application interface.
 
 | FXML File | Responsibility |
 |----------|---------------|
+Loading.fxml | startup loading screen
 MainUI.fxml | main menu, update tools, and news display
 GameSetup.fxml | pre-battle setup screen
 GameUI.fxml | combat interface
@@ -546,6 +536,7 @@ SQLite
 - generic CRUD support through `Dao`
 - transaction management
 - foreign-key enforcement and SQLite PRAGMA initialization
+- runtime database path management
 - persistent storage for game data
 - CSV seed import support
 
@@ -561,7 +552,7 @@ Project uses **Maven**.
 - JavaFX Controls
 - JavaFX FXML
 - SQLite JDBC
-- Jackson Core / Annotations / Databind
+- Jackson Databind
 - JUnit 5
 
 ---
@@ -572,13 +563,14 @@ Project uses **Maven**.
 
 ### Responsibilities
 
-- generating the SQL schema file
-- executing SQL scripts from `src/main/resources/sql/`
-- loading built-in DSL rules from `src/main/resources/dsl/`
+- showing the loading screen
+- starting the asynchronous bootstrap process
+- preparing bundled runtime resources
+- selecting the application database path
+- ensuring the SQLite schema exists
+- loading built-in DSL rules
 - importing default CSV seed data into SQLite
-- launching the JavaFX application
-- loading `MainUI.fxml`
-- displaying the main window through `FixedAspectView`
+- launching the main menu after startup succeeds
 
 ---
 
@@ -588,6 +580,7 @@ Project uses **Maven**.
 
 Separates the system into:
 
+- startup / bootstrap layer
 - UI layer
 - view model / helper layer
 - business logic layer
